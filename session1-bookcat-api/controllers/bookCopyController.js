@@ -1,0 +1,135 @@
+const Joi = require('joi');
+const bookCopyModel = require('../models/bookCopyModel');
+
+const copySchema = Joi.object({
+    isbn: Joi.string().length(10).required(),
+    copyNo: Joi.number().integer().min(1).max(255).required()
+});
+
+async function getCopy(req, res) {
+    try {
+        const copy = await bookCopyModel.getCopy(
+            req.params.isbn,
+            req.params.copyNo
+        );
+
+        if (copy === null)
+            return res.status(404).json({ error: 'Not found' });
+
+        res.status(200).json(copy);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+}
+
+async function updateRate(req, res) {
+    try {
+        const copy = await bookCopyModel.updateRate(
+            req.params.isbn,
+            req.params.copyNo,
+            req.body.rentalRate
+        );
+
+        if (copy === null)
+            return res.status(404).json({ error: 'Not found' });
+
+        res.status(200).json(copy);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+}
+
+async function deleteCopy(req, res) {
+    try {
+        const deleted = await bookCopyModel.deleteCopy(
+            req.params.isbn,
+            req.params.copyNo
+        );
+
+        if (!deleted)
+            return res.status(404).json({ error: 'Not found' });
+
+        res.status(204).send();
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+}
+
+async function rentCopy(req, res) {
+    const { error, value } = copySchema.validate(req.params);
+
+    if (error)
+        return res.status(400).json({
+            error: error.details[0].message
+        });
+
+    const { isbn, copyNo } = value;
+
+    try {
+        const available = await bookCopyModel.checkAvailable(isbn, copyNo);
+
+        if (available === null)
+            return res.status(404).json({ error: 'Not found' });
+
+        if (available === false)
+            return res.status(409).json({
+                error: 'Copy is already rented'
+            });
+
+        await bookCopyModel.markRented(isbn, copyNo);
+
+        res.status(200).json({
+            ISBN: isbn,
+            copyNo: copyNo,
+            Status: 'M'
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Server error' });
+    }
+}
+
+async function returnCopy(req, res) {
+    const { error, value } = copySchema.validate(req.params);
+
+    if (error)
+        return res.status(400).json({
+            error: error.details[0].message
+        });
+
+    const { isbn, copyNo } = value;
+
+    try {
+        const available = await bookCopyModel.checkAvailable(isbn, copyNo);
+
+        if (available === null)
+            return res.status(404).json({ error: 'Not found' });
+
+        if (available === true)
+            return res.status(409).json({
+                error: 'Copy is not rented'
+            });
+
+        await bookCopyModel.markReturned(isbn, copyNo);
+
+        res.status(200).json({
+            ISBN: isbn,
+            copyNo: copyNo,
+            Status: 'D'
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Server error' });
+    }
+}
+
+module.exports = {
+    getCopy,
+    updateRate,
+    deleteCopy,
+    rentCopy,
+    returnCopy
+};
