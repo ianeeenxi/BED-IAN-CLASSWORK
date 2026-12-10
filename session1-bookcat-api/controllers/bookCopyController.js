@@ -1,9 +1,17 @@
+
 const Joi = require('joi');
 const bookCopyModel = require('../models/bookCopyModel');
+const bookModel = require('../models/bookModel');
 
 const copySchema = Joi.object({
     isbn: Joi.string().length(10).required(),
     copyNo: Joi.number().integer().min(1).max(255).required()
+});
+
+const addCopySchema = Joi.object({
+    isbn: Joi.string().length(10).required(),
+    copyNo: Joi.number().integer().min(1).max(255).required(),
+    rentalRate: Joi.number().min(2.5).required()
 });
 
 async function getCopy(req, res) {
@@ -126,10 +134,62 @@ async function returnCopy(req, res) {
     }
 }
 
+// Lab 11 - Create a copy
+async function createCopy(req, res) {
+    // Fix-it:
+    // Predict: Without the book check, A4 returns 500.
+    // Explain: addCopy fails because the ISBN does not
+    // exist in Book, violating the foreign key constraint.
+    // Fix: Call getBookByIsbn and return 404 if the
+    // book is null, before checking the existing copy.
+
+    const body = req.body || {};
+
+    const { error, value } = addCopySchema.validate({
+        isbn: req.params.isbn,
+        copyNo: body.copyNo,
+        rentalRate: body.rentalRate
+    });
+
+    if (error)
+        return res.status(400).json({
+            error: error.details[0].message
+        });
+
+    try {
+        const book = await bookModel.getBookByIsbn(value.isbn);
+
+        if (book === null)
+            return res.status(404).json({ error: 'Not found' });
+
+        const existing = await bookCopyModel.getCopy(
+            value.isbn,
+            value.copyNo
+        );
+
+        if (existing !== null)
+            return res.status(409).json({
+                error: 'Copy already exists'
+            });
+
+        const copy = await bookCopyModel.addCopy(
+            value.isbn,
+            value.copyNo,
+            value.rentalRate
+        );
+
+        res.status(201).json(copy);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+}
+
 module.exports = {
     getCopy,
     updateRate,
     deleteCopy,
     rentCopy,
-    returnCopy
+    returnCopy,
+    createCopy
 };

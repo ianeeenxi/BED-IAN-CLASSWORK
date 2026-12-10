@@ -56,11 +56,10 @@ app.get('/authors', async (req, res) => {
 app.get('/authors/:id', async (req, res) => {
     const authorId = parseInt(req.params.id);
 
-    if (isNaN(authorId)) {
+    if (isNaN(authorId))
         return res.status(400).json({
             error: 'Invalid author id'
         });
-    }
 
     try {
         const pool = await sql.connect(dbConfig);
@@ -69,9 +68,8 @@ app.get('/authors/:id', async (req, res) => {
             .input('id', authorId)
             .query('SELECT AuthorID, Name FROM Author WHERE AuthorID = @id');
 
-        if (result.recordset.length === 0) {
+        if (result.recordset.length === 0)
             return res.status(404).json({ error: 'Not found' });
-        }
 
         res.status(200).json(result.recordset[0]);
     } catch (err) {
@@ -101,11 +99,10 @@ app.post('/authors', async (req, res) => {
 app.put('/authors/:id', async (req, res) => {
     const authorId = parseInt(req.params.id);
 
-    if (isNaN(authorId)) {
+    if (isNaN(authorId))
         return res.status(400).json({
             error: 'Invalid author id'
         });
-    }
 
     try {
         const pool = await sql.connect(dbConfig);
@@ -115,9 +112,8 @@ app.put('/authors/:id', async (req, res) => {
             .input('name', req.body.name)
             .query('UPDATE Author SET Name = @name OUTPUT INSERTED.* WHERE AuthorID = @id');
 
-        if (result.rowsAffected[0] === 0) {
+        if (result.rowsAffected[0] === 0)
             return res.status(404).json({ error: 'Not found' });
-        }
 
         res.status(200).json(result.recordset[0]);
     } catch (err) {
@@ -130,11 +126,10 @@ app.put('/authors/:id', async (req, res) => {
 app.delete('/authors/:id', async (req, res) => {
     const authorId = parseInt(req.params.id);
 
-    if (isNaN(authorId)) {
+    if (isNaN(authorId))
         return res.status(400).json({
             error: 'Invalid author id'
         });
-    }
 
     try {
         const pool = await sql.connect(dbConfig);
@@ -143,9 +138,8 @@ app.delete('/authors/:id', async (req, res) => {
             .input('id', authorId)
             .query('DELETE FROM Author WHERE AuthorID = @id');
 
-        if (result.rowsAffected[0] === 0) {
+        if (result.rowsAffected[0] === 0)
             return res.status(404).json({ error: 'Not found' });
-        }
 
         res.status(204).send();
     } catch (err) {
@@ -171,6 +165,9 @@ app.delete('/books/:isbn/copies/:copyNo', bookCopyController.deleteCopy);
 app.put('/books/:isbn/copies/:copyNo/rent', bookCopyController.rentCopy);
 
 app.put('/books/:isbn/copies/:copyNo/return', bookCopyController.returnCopy);
+
+// Lab 11 - Add a Copy
+app.post('/books/:isbn/copies', bookCopyController.createCopy);
 
 // Start server
 app.listen(3000, () => {
