@@ -157,10 +157,10 @@ async function createCopy(req, res) {
         });
 
     try {
-        const book = await bookModel.getBookByIsbn(value.isbn);
+         const book = await bookModel.getBookByIsbn(value.isbn);
 
-        if (book === null)
-            return res.status(404).json({ error: 'Not found' });
+         if (book === null)
+             return res.status(404).json({ error: 'Not found' });
 
         const existing = await bookCopyModel.getCopy(
             value.isbn,
